@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Bookmarks</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue-50:  #eff6ff;
+      --blue-100: #dbeafe;
+      --blue-200: #bfdbfe;
+      --blue-500: #3b82f6;
+      --blue-600: #2563eb;
+      --blue-700: #1d4ed8;
+      --blue-900: #1e3a8a;
+      --gray-50:  #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-400: #9ca3af;
+      --gray-500: #6b7280;
+      --gray-600: #4b5563;
+      --gray-700: #374151;
+      --gray-900: #111827;
+      --red-500:  #ef4444;
+      --red-600:  #dc2626;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,.06);
+      --shadow:    0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1);
+      --shadow-md: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -4px rgba(0,0,0,.1);
+      --radius: 12px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, var(--blue-700), var(--blue-500));
+      color: #fff;
+      padding: 2rem 1.5rem 5rem;
+      text-align: center;
+    }
+    header h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); font-weight: 800; letter-spacing: -.5px; }
+    header p  { margin-top: .4rem; opacity: .85; font-size: .95rem; }
+
+    /* ── Main card that overlaps header ── */
+    .container {
+      max-width: 1100px;
+      margin: -3rem auto 2rem;
+      padding: 0 1rem;
+    }
+
+    .top-card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Search row ── */
+    .search-row {
+      display: flex;
+      gap: .75rem;
+      flex-wrap: wrap;
+    }
+    .search-row input {
+      flex: 1;
+      min-width: 180px;
+      padding: .65rem 1rem;
+      border: 2px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-row input:focus { border-color: var(--blue-500); }
+    .btn-primary {
+      padding: .65rem 1.25rem;
+      background: var(--blue-600);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .2s, transform .1s;
+    }
+    .btn-primary:hover  { background: var(--blue-700); }
+    .btn-primary:active { transform: scale(.97); }
+
+    /* ── Category filter chips ── */
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .5rem;
+      margin-top: 1rem;
+    }
+    .chip {
+      padding: .35rem .9rem;
+      border-radius: 999px;
+      border: 2px solid var(--gray-200);
+      background: #fff;
+      color: var(--gray-600);
+      font-size: .85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .chip:hover        { border-color: var(--blue-400); color: var(--blue-600); }
+    .chip.active       { background: var(--blue-600); border-color: var(--blue-600); color: #fff; }
+
+    /* ── Stats bar ── */
+    .stats {
+      font-size: .85rem;
+      color: var(--gray-500);
+      margin-bottom: 1rem;
+      padding: 0 .25rem;
+    }
+    .stats span { font-weight: 700; color: var(--blue-600); }
+
+    /* ── Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    /* ── Bookmark card ── */
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--gray-100);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+      transition: box-shadow .2s, transform .2s;
+      position: relative;
+    }
+    .card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: .75rem;
+    }
+    .favicon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--blue-50);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 1.1rem;
+    }
+    .card-title-group { flex: 1; min-width: 0; }
+    .card-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--gray-900);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-url {
+      font-size: .78rem;
+      color: var(--blue-600);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-category {
+      display: inline-block;
+      padding: .2rem .65rem;
+      background: var(--blue-50);
+      color: var(--blue-700);
+      border-radius: 999px;
+      font-size: .75rem;
+      font-weight: 600;
+      align-self: flex-start;
+    }
+
+    .card-notes {
+      font-size: .85rem;
+      color: var(--gray-500);
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      gap: .5rem;
+      margin-top: auto;
+    }
+    .btn-visit {
+      flex: 1;
+      padding: .5rem;
+      background: var(--blue-600);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: .85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+      transition: background .2s;
+    }
+    .btn-visit:hover { background: var(--blue-700); }
+    .btn-delete {
+      padding: .5rem .75rem;
+      background: #fff;
+      color: var(--gray-400);
+      border: 2px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: .85rem;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-delete:hover { background: #fef2f2; color: var(--red-500); border-color: var(--red-500); }
+
+    /* ── Empty state ── */
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--gray-400);
+    }
+    .empty .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty h3 { font-size: 1.1rem; color: var(--gray-500); margin-bottom: .4rem; }
+
+    /* ── Modal ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      padding: 2rem;
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; }
+    .field { display: flex; flex-direction: column; gap: .4rem; margin-bottom: 1rem; }
+    .field label { font-size: .875rem; font-weight: 600; color: var(--gray-700); }
+    .field input, .field textarea, .field select {
+      padding: .6rem .85rem;
+      border: 2px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: .95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--blue-500); }
+    .field textarea { resize: vertical; min-height: 80px; }
+    .modal-btns { display: flex; gap: .75rem; justify-content: flex-end; margin-top: 1.5rem; }
+    .btn-secondary {
+      padding: .6rem 1.25rem;
+      background: #fff;
+      border: 2px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: .95rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--gray-600);
+      transition: all .2s;
+    }
+    .btn-secondary:hover { border-color: var(--gray-400); color: var(--gray-800); }
+
+    @media (max-width: 500px) {
+      .search-row { flex-direction: column; }
+      .search-row input { min-width: 0; width: 100%; }
+      .modal { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>🔖 My Bookmarks</h1>
+  <p>Your personal link dashboard</p>
+</header>
+
+<div class="container">
+  <div class="top-card">
+    <div class="search-row">
+      <input type="search" id="searchInput" placeholder="Search by title or category…" />
+      <button class="btn-primary" onclick="openModal()">+ Add Bookmark</button>
+    </div>
+    <div class="filter-row" id="filterRow"></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<!-- Add Bookmark Modal -->
+<div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <h2>Add Bookmark</h2>
+    <div class="field">
+      <label for="titleInput">Title *</label>
+      <input id="titleInput" type="text" placeholder="e.g. GitHub" />
+    </div>
+    <div class="field">
+      <label for="urlInput">URL *</label>
+      <input id="urlInput" type="url" placeholder="https://example.com" />
+    </div>
+    <div class="field">
+      <label for="categoryInput">Category *</label>
+      <input id="categoryInput" type="text" placeholder="e.g. Dev Tools, News, Design…" list="categoryList" />
+      <datalist id="categoryList"></datalist>
+    </div>
+    <div class="field">
+      <label for="notesInput">Notes (optional)</label>
+      <textarea id="notesInput" placeholder="Any notes about this bookmark…"></textarea>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveBookmark()">Save Bookmark</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Sample data ──────────────────────────────────────────────────────────
+  const SAMPLES = [
+    // Dev Tools
+    { id: 1,  title: 'GitHub', url: 'https://github.com', category: 'Dev Tools', notes: 'Code hosting and collaboration.' },
+    { id: 2,  title: 'MDN Web Docs', url: 'https://developer.mozilla.org', category: 'Dev Tools', notes: 'The best web development reference.' },
+    { id: 3,  title: 'CSS Tricks', url: 'https://css-tricks.com', category: 'Dev Tools', notes: 'Articles and tips for CSS.' },
+    { id: 4,  title: 'Stack Overflow', url: 'https://stackoverflow.com', category: 'Dev Tools', notes: 'Q&A for developers.' },
+    { id: 5,  title: 'CodePen', url: 'https://codepen.io', category: 'Dev Tools', notes: 'Live front-end code playground.' },
+    { id: 6,  title: 'Vercel', url: 'https://vercel.com', category: 'Dev Tools', notes: 'Deploy and host front-end projects instantly.' },
+    { id: 7,  title: 'Can I Use', url: 'https://caniuse.com', category: 'Dev Tools', notes: 'Browser compatibility tables for web APIs.' },
+    // News
+    { id: 8,  title: 'Hacker News', url: 'https://news.ycombinator.com', category: 'News', notes: 'Tech news and discussions.' },
+    { id: 9,  title: 'The Verge', url: 'https://theverge.com', category: 'News', notes: 'Technology and culture news.' },
+    { id: 10, title: 'TechCrunch', url: 'https://techcrunch.com', category: 'News', notes: 'Startup and tech industry news.' },
+    { id: 11, title: 'Ars Technica', url: 'https://arstechnica.com', category: 'News', notes: 'In-depth technology and science reporting.' },
+    // Design
+    { id: 12, title: 'Figma', url: 'https://figma.com', category: 'Design', notes: 'Browser-based UI design tool.' },
+    { id: 13, title: 'Dribbble', url: 'https://dribbble.com', category: 'Design', notes: 'Design inspiration and showcase.' },
+    { id: 14, title: 'Unsplash', url: 'https://unsplash.com', category: 'Design', notes: 'Free high-quality stock photos.' },
+    { id: 15, title: 'Coolors', url: 'https://coolors.co', category: 'Design', notes: 'Fast color palette generator.' },
+    { id: 16, title: 'Google Fonts', url: 'https://fonts.google.com', category: 'Design', notes: 'Free web fonts from Google.' },
+    // Productivity
+    { id: 17, title: 'Notion', url: 'https://notion.so', category: 'Productivity', notes: 'All-in-one workspace for notes and projects.' },
+    { id: 18, title: 'Todoist', url: 'https://todoist.com', category: 'Productivity', notes: 'Task manager with priorities and deadlines.' },
+    { id: 19, title: 'Obsidian', url: 'https://obsidian.md', category: 'Productivity', notes: 'Local-first knowledge base and note-taking.' },
+    { id: 20, title: 'Excalidraw', url: 'https://excalidraw.com', category: 'Productivity', notes: 'Virtual whiteboard for sketching diagrams.' },
+    // Learning
+    { id: 21, title: 'freeCodeCamp', url: 'https://freecodecamp.org', category: 'Learning', notes: 'Free coding curriculum and certifications.' },
+    { id: 22, title: 'The Odin Project', url: 'https://theodinproject.com', category: 'Learning', notes: 'Full-stack web dev learning path.' },
+    { id: 23, title: 'YouTube', url: 'https://youtube.com', category: 'Learning', notes: 'Video tutorials on almost everything.' },
+    // AI
+    { id: 24, title: 'Claude', url: 'https://claude.ai', category: 'AI', notes: 'Anthropic\'s AI assistant.' },
+    { id: 25, title: 'ChatGPT', url: 'https://chat.openai.com', category: 'AI', notes: 'OpenAI\'s conversational AI.' },
+    { id: 26, title: 'Perplexity', url: 'https://perplexity.ai', category: 'AI', notes: 'AI-powered answer engine with citations.' },
+  ];
+
+  // Category → emoji mapping
+  const EMOJI = {
+    'Dev Tools':    '💻',
+    'News':         '📰',
+    'Design':       '🎨',
+    'Productivity': '⚡',
+    'Finance':      '💰',
+    'Learning':     '📚',
+    'Social':       '🌐',
+    'Entertainment':'🎬',
+  };
+  function emojiFor(cat) {
+    return EMOJI[cat] || cat.charAt(0).toUpperCase();
+  }
+
+  // ── State ────────────────────────────────────────────────────────────────
+  const SEED_VERSION = 'v2';
+  let bookmarks = [];
+  let activeCategory = 'All';
+
+  function load() {
+    const seedVersion = localStorage.getItem('bookmarks_seed_version');
+    const stored = localStorage.getItem('bookmarks');
+    if (!stored || seedVersion !== SEED_VERSION) {
+      // First load or samples were updated — merge new samples with any user-added bookmarks
+      const userAdded = stored
+        ? JSON.parse(stored).filter(b => !SAMPLES.some(s => s.id === b.id))
+        : [];
+      bookmarks = [...SAMPLES, ...userAdded];
+      save();
+      localStorage.setItem('bookmarks_seed_version', SEED_VERSION);
+    } else {
+      bookmarks = JSON.parse(stored);
+    }
+  }
+
+  function save() {
+    localStorage.setItem('bookmarks', JSON.stringify(bookmarks));
+  }
+
+  // ── Render ───────────────────────────────────────────────────────────────
+  function render() {
+    const query = document.getElementById('searchInput').value.toLowerCase().trim();
+
+    const filtered = bookmarks.filter(b => {
+      const matchSearch = !query ||
+        b.title.toLowerCase().includes(query) ||
+        b.category.toLowerCase().includes(query);
+      const matchCat = activeCategory === 'All' || b.category === activeCategory;
+      return matchSearch && matchCat;
+    });
+
+    renderFilters();
+    renderStats(filtered.length, bookmarks.length);
+    renderGrid(filtered);
+    populateCategoryDatalist();
+  }
+
+  function renderFilters() {
+    const cats = ['All', ...new Set(bookmarks.map(b => b.category).sort())];
+    const row = document.getElementById('filterRow');
+    row.innerHTML = cats.map(cat => `
+      <button class="chip ${cat === activeCategory ? 'active' : ''}"
+              onclick="setCategory('${cat.replace(/'/g, "\\'")}')">${cat}</button>
+    `).join('');
+  }
+
+  function renderStats(shown, total) {
+    document.getElementById('stats').innerHTML =
+      `Showing <span>${shown}</span> of <span>${total}</span> bookmark${total !== 1 ? 's' : ''}`;
+  }
+
+  function renderGrid(items) {
+    const grid = document.getElementById('grid');
+    if (items.length === 0) {
+      grid.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">🔍</div>
+          <h3>No bookmarks found</h3>
+          <p>Try a different search or add a new bookmark.</p>
+        </div>`;
+      return;
+    }
+    grid.innerHTML = items.map(b => {
+      const emoji = emojiFor(b.category);
+      const displayUrl = b.url.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+      return `
+        <div class="card">
+          <div class="card-header">
+            <div class="favicon">${emoji}</div>
+            <div class="card-title-group">
+              <div class="card-title" title="${esc(b.title)}">${esc(b.title)}</div>
+              <div class="card-url" title="${esc(b.url)}">${esc(displayUrl)}</div>
+            </div>
+          </div>
+          <span class="card-category">${esc(b.category)}</span>
+          ${b.notes ? `<p class="card-notes">${esc(b.notes)}</p>` : ''}
+          <div class="card-footer">
+            <a class="btn-visit" href="${esc(b.url)}" target="_blank" rel="noopener">Visit →</a>
+            <button class="btn-delete" onclick="deleteBookmark(${b.id})" title="Delete">🗑</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function populateCategoryDatalist() {
+    const cats = [...new Set(bookmarks.map(b => b.category).sort())];
+    document.getElementById('categoryList').innerHTML =
+      cats.map(c => `<option value="${esc(c)}"></option>`).join('');
+  }
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;')
+      .replace(/'/g,'&#39;');
+  }
+
+  // ── Actions ──────────────────────────────────────────────────────────────
+  function setCategory(cat) {
+    activeCategory = cat;
+    render();
+  }
+
+  function deleteBookmark(id) {
+    if (!confirm('Delete this bookmark?')) return;
+    bookmarks = bookmarks.filter(b => b.id !== id);
+    save();
+    render();
+  }
+
+  function openModal() {
+    document.getElementById('overlay').classList.add('open');
+    document.getElementById('titleInput').focus();
+  }
+
+  function closeModal() {
+    document.getElementById('overlay').classList.remove('open');
+    ['titleInput','urlInput','categoryInput','notesInput'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+  }
+
+  function handleOverlayClick(e) {
+    if (e.target === document.getElementById('overlay')) closeModal();
+  }
+
+  function saveBookmark() {
+    const title    = document.getElementById('titleInput').value.trim();
+    const url      = document.getElementById('urlInput').value.trim();
+    const category = document.getElementById('categoryInput').value.trim();
+    const notes    = document.getElementById('notesInput').value.trim();
+
+    if (!title)    { alert('Please enter a title.'); return; }
+    if (!url)      { alert('Please enter a URL.'); return; }
+    if (!category) { alert('Please enter a category.'); return; }
+
+    let finalUrl = url;
+    if (!/^https?:\/\//i.test(finalUrl)) finalUrl = 'https://' + finalUrl;
+
+    const newId = bookmarks.length ? Math.max(...bookmarks.map(b => b.id)) + 1 : 1;
+    bookmarks.unshift({ id: newId, title, url: finalUrl, category, notes });
+    save();
+    closeModal();
+    activeCategory = 'All';
+    render();
+  }
+
+  // Keyboard shortcut: Escape closes modal
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // Search input handler
+  document.getElementById('searchInput').addEventListener('input', render);
+
+  // ── Boot ─────────────────────────────────────────────────────────────────
+  load();
+  render();
+</script>
+</body>
+</html>
